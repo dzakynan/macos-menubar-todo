@@ -22,13 +22,15 @@ A lightweight macOS menu bar app for daily task tracking.
 
 ## Build & Run
 
-1. Clone this repo
-2. Open `MenuBarTodo.xcodeproj` in Xcode
-3. Select your Mac as target
-4. Hit **Run** (`⌘R`)
+```bash
+git clone https://github.com/dzakynan/macos-menubar-todo.git
+cd macos-menubar-todo
+open MenuBarTodo.xcodeproj
+```
+
+Then select your Mac as target and hit **Run** (`⌘R`).
 
 > No third-party dependencies. Pure Swift + SwiftUI.
-
 ## Settings
 
 | Option | Description |
