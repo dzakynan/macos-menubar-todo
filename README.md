@@ -4,12 +4,12 @@ A lightweight macOS menu bar app for daily task tracking.
 
 ## Features
 
-- ✅ Lives in your menu bar — always one click away
-- 🔢 Shows remaining task count on the icon
-- 🔄 **Auto-reset checkmarks at midnight** (tasks stay, only checks clear)
-- 📝 Or use as a flat to-do list with manual control
-- 💾 Persists locally via UserDefaults
-- ➕ Add tasks, swipe/delete to remove
+- Lives in your menu bar — always one click away
+- Shows remaining task count on the icon
+- Auto-reset checkmarks at midnight (tasks stay, only checks clear)
+- Or use as a flat to-do list with manual control
+- Add, edit, delete, and reorder tasks
+- Data persists locally
 
 ## Screenshots
 
