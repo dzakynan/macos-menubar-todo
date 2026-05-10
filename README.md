@@ -13,7 +13,7 @@ A lightweight macOS menu bar app for daily task tracking.
 
 ## Screenshots
 
-> _Add screenshots here after building_
+<img width="449" height="443" alt="WhatsApp Image 2026-05-10 at 23 59 45" src="https://github.com/user-attachments/assets/9faca7e0-1816-4eb9-a125-f5b1481699a0" />
 
 ## Requirements
 
