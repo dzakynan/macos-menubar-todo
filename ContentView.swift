@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject var store: TodoStore
@@ -14,13 +15,14 @@ struct ContentView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     if editingTitle {
-                        TextField("Title", text: $titleText, onCommit: {
-                            editingTitle = false
-                            store.appTitle = titleText
-                            store.save()
-                        })
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 15, weight: .bold))
+                        TextField("Title", text: $titleText)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 15, weight: .bold))
+                            .onSubmit {
+                                editingTitle = false
+                                store.appTitle = titleText
+                                store.save()
+                            }
                     } else {
                         Text(store.appTitle)
                             .font(.system(size: 15, weight: .bold))
@@ -70,19 +72,16 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
                 .padding(32)
             } else {
-                List {
-                    ForEach(store.items) { item in
-                        TodoRow(item: item)
-                            .environmentObject(store)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(store.items.enumerated()), id: \.element.id) { index, item in
+                            TodoRow(item: item, index: index, total: store.items.count)
+                                .environmentObject(store)
+                        }
                     }
-                    .onMove(perform: store.move)
-                    .onDelete(perform: store.delete)
+                    .padding(.vertical, 4)
                 }
-                .listStyle(.plain)
-                .frame(minHeight: 100, maxHeight: 800)
+                .frame(minHeight: 60, maxHeight: 220)
             }
 
             Divider().opacity(0.4)
@@ -107,7 +106,7 @@ struct ContentView: View {
                 .font(.system(size: 11))
                 .padding(.vertical, 8)
         }
-        .frame(minHeight: 100, maxHeight: .infinity)
+        .frame(width: 340, height: 320)
     }
 
     private var remainingText: String {
@@ -133,26 +132,115 @@ struct ContentView: View {
 struct TodoRow: View {
     @EnvironmentObject var store: TodoStore
     let item: TodoItem
+    let index: Int
+    let total: Int
+    @State private var isEditing = false
+    @State private var editText = ""
+    @State private var offset: CGFloat = 0
+    @State private var showDelete = false
+    @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Button(action: { withAnimation { store.toggle(item) } }) {
-                Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 16))
-                    .foregroundColor(item.isChecked ? .green : Color(NSColor.tertiaryLabelColor))
+        ZStack(alignment: .trailing) {
+
+            if showDelete {
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        withAnimation { store.delete(item: item) }
+                    }) {
+                        Text("Delete")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 16)
+                            .frame(maxHeight: .infinity)
+                            .background(Color.red)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .buttonStyle(.plain)
 
-            Text(item.title)
-                .font(.system(size: 13))
-                .strikethrough(item.isChecked, color: .secondary)
-                .foregroundColor(item.isChecked ? .secondary : .primary)
-                .lineLimit(2)
+            HStack(spacing: 8) {
 
-            Spacer()
+                // Up/Down — only visible on hover
+                VStack(spacing: 1) {
+                    Button(action: { withAnimation { store.moveUp(index: index) } }) {
+                        Image(systemName: "chevron.up")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(index == 0)
+
+                    Button(action: { withAnimation { store.moveDown(index: index) } }) {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(index == total - 1)
+                }
+                .opacity(isHovered ? 1 : 0)
+                .animation(.easeInOut(duration: 0.15), value: isHovered)
+
+                Button(action: { withAnimation { store.toggle(item) } }) {
+                    Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 16))
+                        .foregroundColor(item.isChecked ? .green : Color(NSColor.tertiaryLabelColor))
+                }
+                .buttonStyle(.plain)
+
+                if isEditing {
+                    TextField("", text: $editText)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 13))
+                        .onSubmit {
+                            let trimmed = editText.trimmingCharacters(in: .whitespaces)
+                            if !trimmed.isEmpty {
+                                store.updateTitle(item, newTitle: trimmed)
+                            }
+                            isEditing = false
+                        }
+                } else {
+                    Text(item.title)
+                        .font(.system(size: 13))
+                        .strikethrough(item.isChecked, color: .secondary)
+                        .foregroundColor(item.isChecked ? .secondary : .primary)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) {
+                            editText = item.title
+                            isEditing = true
+                        }
+                }
+
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(isHovered ? Color(NSColor.controlBackgroundColor) : Color(NSColor.windowBackgroundColor))
+            .animation(.easeInOut(duration: 0.15), value: isHovered)
+            .onHover { isHovered = $0 }
+            .offset(x: offset)
+            .gesture(
+                DragGesture()
+                    .onChanged { value in
+                        if value.translation.width < 0 {
+                            offset = value.translation.width
+                        }
+                    }
+                    .onEnded { value in
+                        if value.translation.width < -60 {
+                            withAnimation { showDelete = true; offset = -80 }
+                        } else {
+                            withAnimation { showDelete = false; offset = 0 }
+                        }
+                    }
+            )
         }
-        .padding(.vertical, 2)
-        .contentShape(Rectangle())
+        .frame(maxWidth: .infinity)
+        .clipped()
     }
 }
 

@@ -45,6 +45,11 @@ class TodoStore: ObservableObject {
         save()
     }
 
+    func delete(item: TodoItem) {
+        items.removeAll { $0.id == item.id }
+        save()
+    }
+
     func move(from source: IndexSet, to destination: Int) {
         items.move(fromOffsets: source, toOffset: destination)
         save()
@@ -57,7 +62,27 @@ class TodoStore: ObservableObject {
         }
     }
 
+    func updateTitle(_ item: TodoItem, newTitle: String) {
+        if let i = items.firstIndex(where: { $0.id == item.id }) {
+            items[i].title = newTitle
+            save()
+        }
+    }
+
+    func moveUp(index: Int) {
+        guard index > 0 else { return }
+        items.swapAt(index, index - 1)
+        save()
+    }
+
+    func moveDown(index: Int) {
+        guard index < items.count - 1 else { return }
+        items.swapAt(index, index + 1)
+        save()
+    }
+
     func resetChecks() {
+
         for i in items.indices {
             items[i].isChecked = false
         }
